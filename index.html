@@ -293,13 +293,15 @@ const v = new THREE.Vector3();
 function liteMaterials() {
   const conv = m => {
     if (!m || !m.isMeshStandardMaterial) return m;
+    if (/^(Gold|Gem)/.test(m.name) || m.metalness >= 0.6 || rvMats.has(m)) return m;   // gold, gems and the polished Ratnavedi keep their real shine
     const n = new THREE.MeshLambertMaterial({ name: m.name, map: m.map, color: m.color, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity,
       transparent: m.transparent, opacity: m.opacity, side: m.side, alphaTest: m.alphaTest, vertexColors: m.vertexColors, depthWrite: m.depthWrite });
     if (m.metalness > 0.3 && m.envMap) { n.envMap = m.envMap; n.combine = THREE.MixOperation; n.reflectivity = 0.35 * m.metalness; }
     if (m.onBeforeCompile && m.onBeforeCompile.toString().includes('vWY')) n.onBeforeCompile = m.onBeforeCompile;
     return n;
   };
-  const cache = new Map();
+  const cache = new Map(), rvMats = new Set();
+  if (window.__rv) window.__rv.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => rvMats.add(m)); });
   scene.traverse(o => {
     if (!o.isMesh || !o.material) return;
     const one = m => { if (!cache.has(m)) cache.set(m, conv(m)); return cache.get(m); };
